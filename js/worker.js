@@ -74,9 +74,9 @@ self.onmessage = async (ev) => {
         });
         const mm = out.malla;
         const pos = mm.pos.slice(), tri = mm.tri.slice(), color = mm.color ? mm.color.slice() : null;
-        const trans = [pos.buffer, tri.buffer, out.nube.buffer];
+        const trans = [pos.buffer, tri.buffer, out.nube.buffer, out.camaras.buffer];
         if (color) trans.push(color.buffer);
-        responder({ tipo: "malla", pos, tri, color, nube: out.nube, info: out.info }, trans);
+        responder({ tipo: "malla", pos, tri, color, nube: out.nube, camaras: out.camaras, info: out.info }, trans);
         break;
       }
       case "exportar": {

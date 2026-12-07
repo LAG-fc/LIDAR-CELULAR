@@ -3,64 +3,254 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#05060a">
+  <meta name="theme-color" content="#03040a">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Escáner 3D en el navegador: filmá un objeto 30 segundos girando sobre una base y guardalo como STL y 3MF. Todo se procesa en tu celular.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EHLOM">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
   <title>3D LIDAR EHLOM</title>
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-  <header>
-    <h1>3D LIDAR <span>EHLOM</span></h1>
-    <p class="sub">Escáner 3D en el navegador · todo se procesa en tu celular, nada se sube a la web</p>
-  </header>
+<body data-paso="0" data-tecnico="si" data-contraste="normal">
+  <div class="app">
+    <!-- ============ BARRA SUPERIOR ============ -->
+    <header class="barra">
+      <div class="marca" aria-label="3D LIDAR EHLOM">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="gLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00e5ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient>
+          </defs>
+          <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="url(#gLogo)" stroke-width="3"/>
+          <polygon points="32,16 45,24 45,40 32,48 19,40 19,24" fill="none" stroke="#00e5ff" stroke-width="2" opacity=".55"/>
+          <line x1="8" y1="32" x2="56" y2="32" stroke="#b6ff00" stroke-width="2.5" class="logo-barrido"/>
+          <circle cx="32" cy="32" r="3.5" fill="#ff2bd6"/>
+        </svg>
+        <span class="marca-texto"><b>3D LIDAR</b> <i>EHLOM</i></span>
+      </div>
+      <div class="chips" aria-live="polite">
+        <span class="chip" id="chipCam" title="Cámara">CAM <b>—</b></span>
+        <span class="chip" id="chipImu" title="Sensores de movimiento">IMU <b>—</b></span>
+        <span class="chip" id="chipProc" title="Procesamiento">PROC <b>—</b></span>
+      </div>
+      <div class="acciones">
+        <button class="ico" id="bTecnico" aria-pressed="true" title="Mostrar u ocultar la telemetría técnica">TEC</button>
+        <button class="ico" id="bContraste" aria-pressed="false" title="Contraste máximo">◐</button>
+        <button class="ico" id="bAyuda" title="Ayuda y glosario">?</button>
+      </div>
+    </header>
 
-  <main>
-    <section id="camara">
-      <div class="visor">
-        <video id="video" autoplay muted playsinline></video>
-        <canvas id="capa"></canvas>
-      </div>
-      <p id="estado" data-tipo="info">Tocá «Activar cámara y sensores» para empezar.</p>
-      <pre id="datos"></pre>
-      <div class="botones">
-        <button id="bActivar">Activar cámara y sensores</button>
-        <button id="bFondo" disabled>Capturar base vacía</button>
-        <button id="bEscanear" disabled>Escanear 30 s</button>
-        <button id="bTerminar" hidden>Terminar ahora</button>
-      </div>
-      <progress id="progreso" max="1" value="0" hidden></progress>
-    </section>
+    <!-- ============ PASOS ============ -->
+    <nav class="pasos" aria-label="Pasos del escaneo">
+      <ol>
+        <li data-n="0"><span class="hex">1</span><em>Preparar</em></li>
+        <li data-n="1"><span class="hex">2</span><em>Encuadrar</em></li>
+        <li data-n="2"><span class="hex">3</span><em>Base</em></li>
+        <li data-n="3"><span class="hex">4</span><em>Objeto</em></li>
+        <li data-n="4"><span class="hex">5</span><em>Escanear</em></li>
+        <li data-n="5"><span class="hex">6</span><em>Modelo</em></li>
+      </ol>
+      <div class="pasos-barra"><i id="pasosAvance"></i></div>
+    </nav>
 
-    <section id="resultado" hidden>
-      <canvas id="vista"></canvas>
-      <pre id="infoMalla"></pre>
-      <label class="campo">Nombre de la figura
-        <input id="nombre" type="text" value="Mi objeto" maxlength="80" autocomplete="off">
-      </label>
-      <div class="campo fila">
-        <label>Escala por
-          <select id="tipoEscala">
-            <option value="alturaObjeto">altura real del objeto</option>
-            <option value="anchoObjeto">ancho real del objeto</option>
-            <option value="alturaCamara">altura de la cámara sobre la base</option>
-          </select>
-        </label>
-        <label><input id="mm" type="number" min="1" step="0.5" value="100" inputmode="decimal"> mm</label>
-      </div>
-      <div class="botones">
-        <button id="bStl" disabled>Guardar STL</button>
-        <button id="bTmf" disabled>Guardar 3MF</button>
-        <button id="bAmbos" disabled>Guardar ambos</button>
-        <button id="bOtro">Escanear otro</button>
-      </div>
-      <p id="guardado"></p>
-    </section>
-  </main>
+    <main class="cuerpo">
+      <!-- ============ ESCENA: cámara + HUD / visor 3D ============ -->
+      <section class="escena">
+        <div class="visor" id="visor">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="capa" aria-label="Imagen de la cámara: tocá el centro de la base"></canvas>
+          <div class="hud hud-tl" id="hudTL"></div>
+          <div class="hud hud-tr" id="hudTR"></div>
+          <div class="hud hud-bl" id="hudBL"></div>
+          <div class="hud hud-br" id="hudBR"></div>
+          <div class="portada" id="portada">
+            <div class="radar"><i></i><i></i><i></i><b></b></div>
+            <p class="portada-titulo">ESCÁNER 3D POR SILUETAS</p>
+            <ul class="portada-specs">
+              <li><span>CAPTURA</span>hasta 60 fps · 30 s</li>
+              <li><span>POSE</span>alineación fotométrica directa</li>
+              <li><span>VOLUMEN</span>casco visual robusto</li>
+              <li><span>MALLA</span>tetraedros marchantes + QEM</li>
+              <li><span>SALIDA</span>STL · 3MF con color</li>
+              <li><span>PRIVACIDAD</span>100 % en tu celular</li>
+            </ul>
+          </div>
+        </div>
+        <div class="visor3d" id="visor3d" hidden>
+          <canvas id="vista3d" aria-label="Modelo 3D: arrastrá para girar, pellizcá para acercar"></canvas>
+          <div class="herr3d" role="toolbar" aria-label="Opciones del visor">
+            <button data-modo="color" aria-pressed="true">Color</button>
+            <button data-modo="solido" aria-pressed="false">Sólido</button>
+            <button data-modo="normales" aria-pressed="false">Normales</button>
+            <button data-capa="alambre" aria-pressed="false">Alambre</button>
+            <button data-capa="nube" aria-pressed="false">Nube</button>
+            <button data-capa="orbita" aria-pressed="false">Órbita</button>
+            <button data-capa="caja" aria-pressed="true">Cotas</button>
+            <button data-capa="giro" aria-pressed="true">Auto-giro</button>
+            <button data-accion="reiniciar">Centrar</button>
+          </div>
+          <div class="cotas" id="cotas"></div>
+        </div>
+      </section>
+
+      <!-- ============ GUÍA ASISTIDA ============ -->
+      <section class="guia panel" id="guia">
+        <p class="estado" id="estado" data-tipo="info" role="status">Completá la preparación y activá la cámara.</p>
+
+        <!-- Paso 0 · Preparar -->
+        <div class="paso" data-paso="0">
+          <h2><span>01</span> Preparación</h2>
+          <label class="campo">¿Qué vas a escanear? <small>(nombre de la figura)</small>
+            <input id="nombreInicio" type="text" maxlength="80" autocomplete="off" spellcheck="false">
+          </label>
+          <p class="archivo-previo">Archivos: <code id="previoInicio"></code></p>
+          <ul class="lista-chk" id="chkPreparar">
+            <li data-ok="0" tabindex="0" role="checkbox" aria-checked="false"><i></i>Base que gire (plato, bandeja o tapa)</li>
+            <li data-ok="0" tabindex="0" role="checkbox" aria-checked="false"><i></i>Hoja de diario o revista debajo del objeto <b class="rec">RECOMENDADO</b></li>
+            <li data-ok="0" tabindex="0" role="checkbox" aria-checked="false"><i></i>Celular apoyado y quieto (vaso, libros, trípode)</li>
+            <li data-ok="0" tabindex="0" role="checkbox" aria-checked="false"><i></i>Luz pareja, sin sol directo</li>
+            <li data-ok="0" tabindex="0" role="checkbox" aria-checked="false"><i></i>Objeto opaco que contraste con la base</li>
+          </ul>
+          <button class="btn primario" id="bActivar">Activar cámara y sensores</button>
+          <p class="nota">Todo se procesa en este celular, en memoria. No se sube nada a la web.</p>
+        </div>
+
+        <!-- Paso 1 · Encuadrar -->
+        <div class="paso" data-paso="1">
+          <h2><span>02</span> Encuadrar</h2>
+          <div class="instrumentos">
+            <figure><canvas id="gInclinacion" width="220" height="130"></canvas><figcaption>Inclinación</figcaption></figure>
+            <figure><canvas id="gNivel" width="220" height="130"></canvas><figcaption>Nivel / quietud</figcaption></figure>
+          </div>
+          <ul class="lista-chk vivo" id="chkEncuadre">
+            <li data-k="inclinacion"><i></i>Inclinación entre 15° y 35°<b></b></li>
+            <li data-k="nivel"><i></i>Nivelado (rol menor a 4°)<b></b></li>
+            <li data-k="quieto"><i></i>Celular quieto<b></b></li>
+            <li data-k="centro"><i></i>Centro de la base marcado (tocá la imagen)<b></b></li>
+          </ul>
+          <p class="nota">Dejá la base <b>vacía</b>: sin el objeto y sin manos.</p>
+          <button class="btn primario" id="bFondo" disabled>Capturar base vacía</button>
+        </div>
+
+        <!-- Paso 2 · Base -->
+        <div class="paso" data-paso="2">
+          <h2><span>03</span> Aprendiendo la base</h2>
+          <div class="carga"><canvas id="gFondo" width="160" height="160"></canvas>
+            <p>Modelo estadístico por píxel (media y desvío por canal, distorsiones de brillo y color). <b>No muevas nada.</b></p>
+          </div>
+        </div>
+
+        <!-- Paso 3 · Objeto -->
+        <div class="paso" data-paso="3">
+          <h2><span>04</span> Colocar el objeto</h2>
+          <div class="veredicto" id="veredictoBase"></div>
+          <ul class="lista-chk vivo" id="chkObjeto">
+            <li data-k="detectado"><i></i>Objeto detectado<b></b></li>
+            <li data-k="entero"><i></i>Entra entero en la imagen<b></b></li>
+            <li data-k="tamano"><i></i>Tamaño adecuado (20–80 % del alto)<b></b></li>
+            <li data-k="estable"><i></i>Sin manos, silueta estable<b></b></li>
+          </ul>
+          <p class="nota">Poné el objeto en el centro de la base y sacá las manos. Durante el escaneo girá la base desde el borde.</p>
+          <div class="fila-btn">
+            <button class="btn secundario" id="bRefondo">Recapturar base</button>
+            <button class="btn primario" id="bEscanear" disabled>Escanear 30 s</button>
+          </div>
+        </div>
+
+        <!-- Paso 4 · Escanear -->
+        <div class="paso" data-paso="4">
+          <h2><span>05</span> Escaneando <i class="rec-punto"></i></h2>
+          <div class="escaneo">
+            <div class="cuenta"><b id="cuenta">30,0</b><small>s</small></div>
+            <figure><canvas id="gCobertura" width="180" height="180"></canvas><figcaption>Cobertura</figcaption></figure>
+            <figure><canvas id="gVelocidad" width="180" height="120"></canvas><figcaption>Velocidad de giro</figcaption></figure>
+          </div>
+          <p class="consejo" id="consejoGiro">Girá la base despacio y parejo: una vuelta en 20–25 s.</p>
+          <button class="btn secundario" id="bTerminar">Terminar ahora</button>
+        </div>
+
+        <!-- Paso 5 · Modelo -->
+        <div class="paso" data-paso="5">
+          <h2><span>06</span> Modelo 3D</h2>
+          <ol class="etapas" id="etapas"></ol>
+          <div class="resultado" id="resultado" hidden>
+            <label class="campo">Nombre de la figura
+              <input id="nombre" type="text" maxlength="80" autocomplete="off" spellcheck="false">
+            </label>
+            <p class="archivo-previo">Archivos: <code id="previoFinal"></code></p>
+            <div class="campo">Escala real
+              <div class="segmentos" role="radiogroup" id="tipoEscalaGrupo">
+                <button role="radio" data-v="alturaObjeto" aria-checked="true">Alto del objeto</button>
+                <button role="radio" data-v="anchoObjeto" aria-checked="false">Ancho del objeto</button>
+                <button role="radio" data-v="alturaCamara" aria-checked="false">Alto de la cámara</button>
+              </div>
+              <div class="mm"><input id="mm" type="number" min="1" step="0.5" value="100" inputmode="decimal" aria-label="Medida en milímetros"><span>mm</span></div>
+              <input type="hidden" id="tipoEscala" value="alturaObjeto">
+            </div>
+            <div class="tarjetas-arch">
+              <article class="arch"><h3>STL</h3><p id="infoStl">—</p><button class="btn" id="bStl" disabled>Guardar STL</button></article>
+              <article class="arch"><h3>3MF</h3><p id="infoTmf">—</p><button class="btn" id="bTmf" disabled>Guardar 3MF</button></article>
+            </div>
+            <button class="btn primario" id="bAmbos" disabled>Guardar ambos en Archivos</button>
+            <p class="guardado" id="guardado" role="status"></p>
+            <button class="btn secundario" id="bOtro">Escanear otro objeto</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TELEMETRÍA ============ -->
+      <section class="telemetria panel" id="telemetria" aria-label="Telemetría técnica">
+        <h2 class="tit-tel">TELEMETRÍA <small id="versionApp"></small></h2>
+        <div class="tiles" id="tiles"></div>
+        <canvas id="spark" class="spark" height="90"></canvas>
+        <div class="leyenda-spark"><span class="c-cian">θ (°)</span><span class="c-magenta">ω (°/s)</span><span class="c-lima">fps proceso</span></div>
+        <ol class="consola" id="consola" aria-live="off"></ol>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ AYUDA ============ -->
+  <dialog id="ayuda">
+    <form method="dialog" class="ayuda-cuerpo">
+      <h2>Cómo leer la pantalla</h2>
+      <dl>
+        <dt class="c-cian">θ (theta)</dt><dd>Ángulo que giró la base desde que empezó el escaneo.</dd>
+        <dt class="c-magenta">ω (omega)</dt><dd>Velocidad de giro, en grados por segundo. Lo ideal: 12–20 °/s.</dd>
+        <dt class="c-lima">Cobertura</dt><dd>Sectores de 10° de la vuelta que ya se filmaron. Apuntá a 100 %.</dd>
+        <dt>Pose «directo»</dt><dd>El giro se mide comparando la textura de la base con la foto de la base vacía: error típico de centésimas de grado.</dd>
+        <dt>Pose «objeto»</dt><dd>Base lisa: el giro se estima siguiendo puntos del objeto (error de 1–3°). Poné una hoja de diario debajo para mejorarlo.</dd>
+        <dt>px directos</dt><dd>Píxeles de la base usados para medir el giro en ese cuadro.</dd>
+        <dt>Puntos base / objeto</dt><dd>Puntos seguidos con flujo óptico (Lucas–Kanade) sobre la base (cian) y sobre el objeto (magenta).</dd>
+        <dt>Silueta</dt><dd>Píxeles que la app reconoce como objeto (zona magenta).</dd>
+        <dt>Vóxel</dt><dd>Tamaño de la celda del volumen, en milésimas de la altura de la cámara.</dd>
+        <dt>K</dt><dd>Cantidad de vistas en desacuerdo que el tallado tolera (robustez ante errores).</dd>
+        <dt>Estanca / género</dt><dd>Malla cerrada, sin agujeros (imprimible). Género 0 = sin túneles, como una esfera.</dd>
+      </dl>
+      <h2>Consejos</h2>
+      <ul>
+        <li>Inclinación de la cámara entre 15° y 35°; cuanto más baja, mejor salen las caras de arriba.</li>
+        <li>No muevas el celular durante el escaneo (la app lo avisa).</li>
+        <li>El objeto tiene que verse entero durante toda la vuelta.</li>
+        <li>Objetos transparentes o espejados no se pueden escanear con este método.</li>
+      </ul>
+      <button class="btn primario" value="cerrar">Entendido</button>
+    </form>
+  </dialog>
+
+  <div class="aviso" id="aviso" role="alert" hidden></div>
 
   <script src="js/nucleo/mat.js"></script>
   <script src="js/nucleo/camara.js"></script>
+  <script src="js/nucleo/exportar.js"></script>
   <script src="js/captura.js"></script>
   <script src="js/guardar.js"></script>
   <script src="js/vista.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/visor3d.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -48,7 +48,7 @@
       pose: { theta: 0, tx: 0, tz: 0 }, poseAnt: { theta: 0, tx: 0, tz: 0 },
       etiqueta: new Uint8Array(n), mascara: new Uint8Array(n), mascaraAnt: null,
       estatico: new Uint8Array(n),
-      registros: [], theta0: 0, ganancia: [1, 1, 1],
+      registros: [], theta0: 0, ganancia: [1, 1, 1], sectores: new Uint16Array(36),
       ultimo: null, modoBase: "sin textura"
     };
     return e;
@@ -92,8 +92,27 @@
     const c = e.cam;
     return {
       elevacion: Cm.elevacionDe(c.up), rol: Cm.rolDe(c.up), sensores: e.sensores,
-      distanciaBase: M.norm(c.C), fx: c.fx, base: c.base
+      distanciaBase: M.norm(c.C), fx: c.fx, base: c.base,
+      camara: Cm.serializar(c), textura: texturaBase(e)
     };
+  }
+
+  /* ¿Cuánta textura tiene la base? (fracción de píxeles del plano, a menos de 0,45 unidades del
+   * centro, con gradiente apreciable en la imagen de referencia). Con textura, la pose se mide por
+   * alineación directa (centésimas de grado); lisa, se usa el respaldo con puntos del objeto.
+   */
+  function texturaBase(e) {
+    if (!e.ref) return null;
+    const R = e.ref, r2 = 0.45 * 0.45;
+    let tot = 0, con = 0;
+    for (let q = 0; q < R.idx.length; q++) {
+      const i = R.idx[q];
+      if (e.planoX[i] * e.planoX[i] + e.planoZ[i] * e.planoZ[i] > r2) continue;
+      tot++;
+      if (R.gx[i] * R.gx[i] + R.gy[i] * R.gy[i] > 16) con++;
+    }
+    const frac = tot ? con / tot : 0;
+    return { fraccion: frac, muestras: tot, nivel: frac > 0.3 ? "alta" : frac > 0.1 ? "media" : "baja" };
   }
 
   function prepararPlano(e) {
@@ -260,6 +279,7 @@
         reg.color = { w: cw, h: ch, rgb: Im.reducirRGB(rgba, W, H, cw, ch) };
       }
       e.registros.push(reg);
+      sumarSector(e, reg.pose.theta);
     }
 
     // 8) Resumen para la interfaz.
@@ -276,7 +296,7 @@
       thetaGrados: rel * 180 / Math.PI, pose: e.pose, pixelesDirectos: r.pixeles || 0, rmsFoto: r.rmsFoto || 0,
       nPlano: nMov, nObjeto: nObj, area: info.area, caja: [info.x0, info.y0, info.x1, info.y1],
       tocaBorde: info.tocaBorde, movido, modoBase: e.modoBase,
-      cobertura: cobertura(e), registros: e.registros.length,
+      cobertura: cobertura(e), sectores: Array.from(e.sectores), registros: e.registros.length,
       puntos: puntos.subarray(0, q), eje: ejeImagen(e),
       ganancia: e.ganancia
     };
@@ -311,15 +331,15 @@
     return [a[0], a[1], b[0], b[1]];
   }
 
+  // Sectores de 10° de la vuelta: cuántos cuadros se registraron en cada uno.
+  function sumarSector(e, theta) {
+    let a = ((theta - e.theta0) * 180 / Math.PI) % 360;
+    if (a < 0) a += 360;
+    e.sectores[Math.min(35, (a / 10) | 0)]++;
+  }
   function cobertura(e) {
-    if (!e.registros.length) return 0;
-    const bins = new Uint8Array(36);
-    for (const r of e.registros) {
-      let a = ((r.pose.theta - e.theta0) * 180 / Math.PI) % 360;
-      if (a < 0) a += 360;
-      bins[Math.min(35, (a / 10) | 0)] = 1;
-    }
-    let s = 0; for (let i = 0; i < 36; i++) s += bins[i];
+    let s = 0;
+    for (let i = 0; i < 36; i++) if (e.sectores[i]) s++;
     return s / 36;
   }
 
@@ -395,6 +415,7 @@
     e.estado = "escaneando";
     e.theta0 = e.pose.theta;
     e.registros = [];
+    e.sectores.fill(0);
     for (const p of e.pistas) if (p.viva) p.obs = [];
   }
 
@@ -617,7 +638,13 @@
     const nube = [];
     for (const p of pistas) if (p.tipo === Po.OBJETO && p.X && p.calidad > 0.6 && p.errMedio < 2) nube.push(p.X[0], p.X[1], p.X[2]);
     info.puntosNube = nube.length / 3;
-    return { malla, info, nube: Float32Array.from(nube) };
+    // Órbita de la cámara vista desde el objeto (centros de cámara de las vistas usadas).
+    const camaras = new Float32Array(3 * vistas.length);
+    vistas.forEach((v, q) => {
+      const C = Cm.centroEnObjeto(cam, regs[v.reg].pose);
+      camaras[3 * q] = C[0]; camaras[3 * q + 1] = C[1]; camaras[3 * q + 2] = C[2];
+    });
+    return { malla, info, nube: Float32Array.from(nube), camaras };
   }
 
   // Costo (error de reproyección robusto medio por pista) de las pistas del objeto con ángulos dados.

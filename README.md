@@ -25,23 +25,31 @@ lo hacés girar sobre una base, reconstruye su forma en 3D y te deja guardar el 
   funciona, pero menos preciso.
 - Algo para dejar el celular **quieto** (un vaso, libros, un trípode).
 
-**Pasos**
-1. Abrí la página y tocá **«Activar cámara y sensores»**. Aceptá los permisos (cámara y movimiento).
-2. Apoyá el celular quieto, mirando la base **un poco desde arriba** (entre 15° y 30° de inclinación;
-   la página la muestra). Que la base entre entera o casi entera en la imagen.
-3. Con la base **vacía**, tocá en la imagen el **centro de la base** (aparece una mira verde).
-4. Tocá **«Capturar base vacía»** y no muevas nada durante 1 segundo.
-5. Poné el objeto en el centro de la base y **sacá las manos**. La silueta del objeto se pinta en
-   magenta. Cuando la ve, se habilita **«Escanear 30 s»**.
-6. Tocá **«Escanear 30 s»** y girá la base **despacio y parejo**: una vuelta completa en 20–25 s
-   (si te sobra tiempo, seguí girando). Tocá el borde de la base, no el objeto.
-7. Esperá la reconstrucción (unos segundos).
-8. Escribí el **nombre de la figura** y una **medida real** para la escala (por ejemplo, la altura del
-   objeto en mm, medida con una regla).
-9. Tocá **«Guardar STL»**, **«Guardar 3MF»** o **«Guardar ambos»**:
+**Pasos** (la app te guía: cada paso tiene una lista de verificación que se pone en verde ✓)
+1. **Preparar:** escribí el nombre de la figura y tocá **«Activar cámara y sensores»**. Aceptá los
+   permisos (cámara y movimiento).
+2. **Encuadrar:** apoyá el celular quieto mirando la base un poco desde arriba. El inclinómetro marca
+   en verde la zona ideal (15°–35°) y el nivel muestra si está derecho. Con la base **vacía**, tocá en
+   la imagen el **centro de la base** y después **«Capturar base vacía»**.
+3. **Base:** 1 segundo sin mover nada. La app te dice si la base tiene textura suficiente.
+4. **Objeto:** poné el objeto en el centro y sacá las manos. Cuando la silueta (magenta) está estable,
+   tocá **«Escanear 30 s»**.
+5. **Escanear:** girá la base **despacio y parejo**. El velocímetro marca la velocidad ideal, el anillo
+   de cobertura se va llenando (también aparece dibujado sobre la base, en la imagen) y un mensaje te
+   dice si a ese ritmo completás la vuelta.
+6. **Modelo:** revisá el modelo en 3D (girá con el dedo), poné una **medida real** para la escala (por
+   ejemplo, la altura del objeto en mm) y tocá **«Guardar ambos en Archivos»**:
    - **iPhone/iPad:** se abre la hoja de compartir → **«Guardar en Archivos»** → elegí la carpeta.
    - **Android:** se guarda en **Descargas** (visible en la app Archivos).
    - **Computadora:** se abre «Guardar como» (Chrome/Edge) o se descarga.
+
+**Botones de arriba:** `TEC` muestra u oculta la telemetría técnica (fps, ángulo θ, velocidad ω,
+puntos seguidos, cobertura, memoria, consola de eventos); `◐` activa el **contraste máximo**; `?`
+abre la ayuda con el significado de cada indicador.
+
+**Instalarla como app:** en el iPhone, en Safari → Compartir → **«Agregar a inicio»**. En Android,
+Chrome → menú → **«Instalar app»**. Abre a pantalla completa y funciona sin conexión (solo se guarda
+el código de la app, nunca tus escaneos).
 
 **Consejos para mejores resultados**
 - Luz pareja, sin sol directo (las sombras duras complican la silueta).
@@ -78,11 +86,14 @@ Sin dependencias, sin compilación: JavaScript puro. Los módulos de `js/nucleo/
 cargan igual en el navegador, en el *worker* y en Node.
 
 ```
-index.html, css/app.css      interfaz funcional (el diseño completo es el objetivo 2)
-js/app.js                    controlador de la interfaz
+index.html, css/app.css      interfaz: asistente de 6 pasos, HUD y telemetría (docs/DISENO.md)
+js/app.js                    controlador del asistente
+js/hud.js                    instrumentos y realidad aumentada sobre la cámara
+js/visor3d.js                visor 3D WebGL del modelo
+manifest.webmanifest, sw.js  instalación como app (íconos en iconos/)
 js/captura.js                cámara (hasta 60 fps) + sensores de orientación y giro
 js/guardar.js                guardado en Archivos (compartir / «Guardar como» / descarga)
-js/vista.js                  vista previa 3D por software
+js/vista.js                  vista previa 3D por software (si no hay WebGL)
 js/worker.js                 hilo de procesamiento (todo el cálculo pesado)
 js/nucleo/                   algoritmos (ver docs/ALGORITMO.md)
 pruebas/                     pruebas unitarias, de integración sintética y de punta a punta
