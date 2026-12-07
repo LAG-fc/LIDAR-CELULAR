@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05060a">
+  <title>3D LIDAR EHLOM</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header>
+    <h1>3D LIDAR <span>EHLOM</span></h1>
+    <p class="sub">Escáner 3D en el navegador · todo se procesa en tu celular, nada se sube a la web</p>
+  </header>
+
+  <main>
+    <section id="camara">
+      <div class="visor">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="capa"></canvas>
+      </div>
+      <p id="estado" data-tipo="info">Tocá «Activar cámara y sensores» para empezar.</p>
+      <pre id="datos"></pre>
+      <div class="botones">
+        <button id="bActivar">Activar cámara y sensores</button>
+        <button id="bFondo" disabled>Capturar base vacía</button>
+        <button id="bEscanear" disabled>Escanear 30 s</button>
+        <button id="bTerminar" hidden>Terminar ahora</button>
+      </div>
+      <progress id="progreso" max="1" value="0" hidden></progress>
+    </section>
+
+    <section id="resultado" hidden>
+      <canvas id="vista"></canvas>
+      <pre id="infoMalla"></pre>
+      <label class="campo">Nombre de la figura
+        <input id="nombre" type="text" value="Mi objeto" maxlength="80" autocomplete="off">
+      </label>
+      <div class="campo fila">
+        <label>Escala por
+          <select id="tipoEscala">
+            <option value="alturaObjeto">altura real del objeto</option>
+            <option value="anchoObjeto">ancho real del objeto</option>
+            <option value="alturaCamara">altura de la cámara sobre la base</option>
+          </select>
+        </label>
+        <label><input id="mm" type="number" min="1" step="0.5" value="100" inputmode="decimal"> mm</label>
+      </div>
+      <div class="botones">
+        <button id="bStl" disabled>Guardar STL</button>
+        <button id="bTmf" disabled>Guardar 3MF</button>
+        <button id="bAmbos" disabled>Guardar ambos</button>
+        <button id="bOtro">Escanear otro</button>
+      </div>
+      <p id="guardado"></p>
+    </section>
+  </main>
+
+  <script src="js/nucleo/mat.js"></script>
+  <script src="js/nucleo/camara.js"></script>
+  <script src="js/captura.js"></script>
+  <script src="js/guardar.js"></script>
+  <script src="js/vista.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Artefactos de pruebas
+*.y4m
+pruebas/_*.js
+node_modules/

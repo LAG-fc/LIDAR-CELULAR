@@ -1,0 +1,32 @@
+/* Estilo funcional mínimo (alto contraste). El diseño completo llega con el O2. */
+:root {
+  --fondo: #05060a; --panel: #0d1020; --texto: #f2f5ff; --tenue: #8a93b8;
+  --cian: #00f0ff; --magenta: #ff2bd6; --lima: #39ff14; --amarillo: #ffe600; --rojo: #ff3b3b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 14px 16px 6px; border-bottom: 1px solid #1c2240; }
+h1 { margin: 0; font-size: 20px; letter-spacing: 0.12em; color: var(--cian); }
+h1 span { color: var(--magenta); }
+.sub { margin: 4px 0 0; color: var(--tenue); font-size: 12px; }
+main { padding: 12px 16px 40px; max-width: 900px; margin: 0 auto; }
+.visor { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 70vh; background: #000; border: 1px solid #1c2240; }
+@media (orientation: landscape) { .visor { aspect-ratio: 16 / 9; } }
+.visor video, .visor canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.visor canvas { touch-action: none; }
+#estado { margin: 10px 0 4px; padding: 8px 10px; background: var(--panel); border-left: 3px solid var(--cian); }
+#estado[data-tipo="error"] { border-color: var(--rojo); color: #ffd0d0; }
+#estado[data-tipo="ok"] { border-color: var(--lima); }
+pre { margin: 6px 0; white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; color: var(--cian); }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+button { flex: 1 1 140px; min-height: 46px; padding: 10px 12px; border: 1px solid var(--cian); background: #071a22; color: var(--texto); font-weight: 600; border-radius: 6px; font-size: 15px; }
+button:disabled { opacity: 0.35; }
+button:not(:disabled):active { background: var(--cian); color: #000; }
+progress { width: 100%; height: 10px; accent-color: var(--magenta); }
+#vista { width: 100%; aspect-ratio: 1; max-height: 60vh; background: #080a12; border: 1px solid #1c2240; touch-action: none; display: block; }
+.campo { display: block; margin: 10px 0; color: var(--tenue); }
+.campo input, .campo select { display: block; width: 100%; margin-top: 4px; padding: 10px; background: var(--panel); color: var(--texto); border: 1px solid #2a3160; border-radius: 6px; font-size: 16px; }
+.fila { display: flex; gap: 10px; align-items: flex-end; }
+.fila label { flex: 1; }
+.fila input { display: inline-block; width: 7em; }
+#guardado { color: var(--lima); }
